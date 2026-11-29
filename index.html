@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1E6B63">
+  <title>今日のウォームアップ｜女子長距離選手向け</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div>
+          <p class="header-date" id="todayDateLabel"></p>
+          <h1 class="header-title">今日のウォームアップ</h1>
+        </div>
+        <button type="button" class="sound-toggle-btn" id="soundToggleBtn" aria-pressed="true" title="タイマー効果音のオン／オフ">
+          <span class="sound-icon" id="soundIcon" aria-hidden="true">🔊</span>
+          <span class="sound-text" id="soundText">音オン</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="app-main">
+      <!-- ==================== 1. 体調入力画面 ==================== -->
+      <section id="view-checkin" class="view-section is-active" aria-label="今日の体調入力">
+        <p class="lead-copy">
+          今日の体調に合わせて、体温上げ→筋目覚め→関節ほぐし→仕上げ（RAMP形式）のウォームアップを自動で組み立てます。
+        </p>
+
+        <form id="checkinForm" novalidate>
+          <!-- 1. 疲労感 -->
+          <div class="card">
+            <div class="card-header-row">
+              <label for="fatigueRange" class="field-title">疲労感</label>
+              <div class="value-pill-group">
+                <span class="value-badge" id="fatigueValueBadge">3 / 10</span>
+                <span class="level-tag" id="fatigueLevelTag">ほどよい</span>
+              </div>
+            </div>
+            <div class="slider-control-row">
+              <button type="button" class="step-btn" data-step-target="fatigueRange" data-step-delta="-1" aria-label="疲労感を1下げる">−</button>
+              <input type="range" id="fatigueRange" name="fatigue" min="0" max="10" step="1" value="3" class="big-slider">
+              <button type="button" class="step-btn" data-step-target="fatigueRange" data-step-delta="1" aria-label="疲労感を1上げる">＋</button>
+            </div>
+            <div class="scale-labels">
+              <span>0 とても軽い</span>
+              <span>5 普通</span>
+              <span>10 限界に近い</span>
+            </div>
+            <p class="field-hint" id="fatigueRuleHint" hidden>
+              ※ 疲労7以上のため、跳躍系を除いた軽めのメニューに調整します。
+            </p>
+          </div>
+
+          <!-- 2. 痛み -->
+          <div class="card">
+            <div class="card-header-row">
+              <span class="field-title">痛み・気になる部位</span>
+              <span class="field-sub">複数選択可</span>
+            </div>
+            <div class="chip-grid" id="painSiteGrid" role="group" aria-label="痛みの部位">
+              <!-- JSで生成 -->
+            </div>
+
+            <div class="sub-panel" id="painLevelPanel" hidden>
+              <div class="card-header-row">
+                <label for="painLevelRange" class="sub-field-title">痛みの強さ</label>
+                <div class="value-pill-group">
+                  <span class="value-badge value-badge--warn" id="painLevelBadge">3 / 10</span>
+                  <span class="level-tag" id="painLevelTag">軽めの違和感</span>
+                </div>
+              </div>
+              <div class="slider-control-row">
+                <button type="button" class="step-btn" data-step-target="painLevelRange" data-step-delta="-1" aria-label="痛みの強さを1下げる">−</button>
+                <input type="range" id="painLevelRange" name="painLevel" min="0" max="10" step="1" value="3" class="big-slider">
+                <button type="button" class="step-btn" data-step-target="painLevelRange" data-step-delta="1" aria-label="痛みの強さを1上げる">＋</button>
+              </div>
+              <div class="scale-labels">
+                <span>0 違和感のみ</span>
+                <span>5 気になる</span>
+                <span>10 強い痛み</span>
+              </div>
+              <p class="field-hint" id="painRuleHint">
+                選んだ部位のモビリティ種目を先頭に配置します。
+              </p>
+            </div>
+          </div>
+
+          <!-- 3. 睡眠 -->
+          <div class="card">
+            <div class="card-header-row">
+              <span class="field-title">睡眠</span>
+              <span class="value-badge" id="sleepHoursBadge">7.5 時間</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="large-step-btn" id="sleepMinusBtn" aria-label="睡眠時間を30分減らす">−30分</button>
+              <div class="stepper-display">
+                <input type="number" id="sleepHoursInput" name="sleepHours" min="2" max="14" step="0.5" value="7.5" inputmode="decimal" aria-label="睡眠時間（時間）">
+                <span class="unit-label">時間</span>
+              </div>
+              <button type="button" class="large-step-btn" id="sleepPlusBtn" aria-label="睡眠時間を30分増やす">＋30分</button>
+            </div>
+            <div class="quick-pills" aria-label="睡眠時間のクイック選択">
+              <button type="button" class="quick-pill" data-sleep-preset="5.5">5.5時間</button>
+              <button type="button" class="quick-pill" data-sleep-preset="6.5">6.5時間</button>
+              <button type="button" class="quick-pill" data-sleep-preset="7.5">7.5時間</button>
+              <button type="button" class="quick-pill" data-sleep-preset="8.5">8.5時間</button>
+            </div>
+
+            <div class="sub-divider"></div>
+
+            <div class="card-header-row">
+              <span class="sub-field-title">睡眠の質</span>
+            </div>
+            <div class="segmented-3" id="sleepQualityGroup" role="radiogroup" aria-label="睡眠の質">
+              <button type="button" class="seg-btn" data-value="good" aria-checked="false" role="radio">良い</button>
+              <button type="button" class="seg-btn is-selected" data-value="normal" aria-checked="true" role="radio">普通</button>
+              <button type="button" class="seg-btn" data-value="bad" aria-checked="false" role="radio">悪い</button>
+            </div>
+            <p class="field-hint" id="sleepQualityHint" hidden>
+              ※ 睡眠の質が「悪い」ときは、体温を上げる時間を長めにして最後の強度を下げます。
+            </p>
+          </div>
+
+          <!-- 4. 安静時心拍数 -->
+          <div class="card">
+            <div class="card-header-row">
+              <label for="restingHrInput" class="field-title">安静時心拍数</label>
+              <span class="field-sub" id="baselineHrLabel">任意（未計測も可）</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="large-step-btn" id="hrMinusBtn" aria-label="心拍数を1下げる">−1</button>
+              <div class="stepper-display">
+                <input type="number" id="restingHrInput" name="restingHr" min="30" max="130" step="1" placeholder="例: 48" inputmode="numeric">
+                <span class="unit-label">拍/分</span>
+              </div>
+              <button type="button" class="large-step-btn" id="hrPlusBtn" aria-label="心拍数を1上げる">＋1</button>
+            </div>
+            <p class="field-hint">
+              起床直後の安静時心拍数を入力してください。普段より高めの日も調整に反映します。
+            </p>
+          </div>
+
+          <!-- 5. 月経の状態・貧血の自覚サイン -->
+          <div class="card">
+            <div class="card-header-row">
+              <span class="field-title">月経の状態</span>
+            </div>
+            <div class="chip-grid chip-grid--2col" id="menstrualGroup" role="radiogroup" aria-label="月経の状態">
+              <button type="button" class="choice-chip is-selected" data-value="normal" role="radio" aria-checked="true">通常期</button>
+              <button type="button" class="choice-chip" data-value="pms" role="radio" aria-checked="false">生理前（張り・だるさ）</button>
+              <button type="button" class="choice-chip" data-value="period_light" role="radio" aria-checked="false">生理中（軽め）</button>
+              <button type="button" class="choice-chip" data-value="period_heavy" role="radio" aria-checked="false">生理中（つらい）</button>
+              <button type="button" class="choice-chip choice-chip--wide" data-value="irregular" role="radio" aria-checked="false">不順・無月経が気になる</button>
+            </div>
+
+            <div class="sub-divider"></div>
+
+            <div class="card-header-row">
+              <span class="field-title">貧血の自覚サイン</span>
+            </div>
+            <p class="field-caption">立ちくらみ・めまい・動悸・いつもより息切れしやすい等</p>
+            <div class="segmented-3" id="anemiaGroup" role="radiogroup" aria-label="貧血の自覚サインの有無">
+              <button type="button" class="seg-btn is-selected" data-value="none" role="radio" aria-checked="true">なし</button>
+              <button type="button" class="seg-btn" data-value="mild" role="radio" aria-checked="false">少しある</button>
+              <button type="button" class="seg-btn" data-value="strong" role="radio" aria-checked="false">はっきりある</button>
+            </div>
+          </div>
+
+          <!-- 6. 今日の練習目的 -->
+          <div class="card">
+            <div class="card-header-row">
+              <span class="field-title">今日の練習目的</span>
+            </div>
+            <div class="purpose-grid" id="purposeGroup" role="radiogroup" aria-label="今日の練習目的">
+              <button type="button" class="purpose-card" data-value="point" role="radio" aria-checked="false">
+                <span class="purpose-name">ポイント練習</span>
+                <span class="purpose-desc">インターバル・ペース走</span>
+              </button>
+              <button type="button" class="purpose-card is-selected" data-value="jog" role="radio" aria-checked="true">
+                <span class="purpose-name">ジョグ</span>
+                <span class="purpose-desc">ベース走・距離走</span>
+              </button>
+              <button type="button" class="purpose-card" data-value="race" role="radio" aria-checked="false">
+                <span class="purpose-name">レース</span>
+                <span class="purpose-desc">短時間版＋流し仕上げ</span>
+              </button>
+              <button type="button" class="purpose-card" data-value="light" role="radio" aria-checked="false">
+                <span class="purpose-name">軽め</span>
+                <span class="purpose-desc">リカバリー・調整日</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 7. 使える時間 -->
+          <div class="card">
+            <div class="card-header-row">
+              <span class="field-title">使える時間</span>
+              <span class="field-sub" id="raceTimeNote" hidden>レース日は短時間版になります</span>
+            </div>
+            <div class="segmented-3" id="timeGroup" role="radiogroup" aria-label="使える時間">
+              <button type="button" class="seg-btn" data-value="10" role="radio" aria-checked="false">10分</button>
+              <button type="button" class="seg-btn is-selected" data-value="15" role="radio" aria-checked="true">15分</button>
+              <button type="button" class="seg-btn" data-value="20" role="radio" aria-checked="false">20分</button>
+            </div>
+          </div>
+
+          <p class="safety-footnote">
+            ※ 本アプリは体調に合わせたウォームアップ作成のサポートツールであり、医療診断を行うものではありません。気になる症状がある場合はスタッフに相談してください。
+          </p>
+
+          <div class="cta-wrap">
+            <button type="submit" class="primary-cta-btn" id="generateBtn">
+              ウォームアップを作る
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ==================== 2. 今日のメニュー画面 ==================== -->
+      <section id="view-program" class="view-section" aria-label="今日のウォームアップメニュー">
+        <div id="programEmptyState" class="empty-card">
+          <p class="empty-title">まだ今日のメニューがありません</p>
+          <p class="empty-desc">まずは「体調入力」から今日のコンディションを入力して、ウォームアップを作成してください。</p>
+          <button type="button" class="primary-cta-btn" id="goToCheckinBtn">体調入力へ進む</button>
+        </div>
+
+        <div id="programContent" hidden>
+          <!-- スタッフ相談バナー（気になる項目がある場合のみ表示） -->
+          <div id="staffConsultBanner" class="staff-banner" role="alert" hidden>
+            <div class="staff-banner-title">スタッフに相談してください</div>
+            <p class="staff-banner-msg" id="staffBannerMsg"></p>
+            <ul class="staff-notice-list" id="staffNoticeList"></ul>
+          </div>
+
+          <!-- 概要＆進捗カード -->
+          <div class="card summary-card">
+            <div class="summary-top">
+              <div>
+                <span class="summary-purpose-pill" id="summaryPurposePill"></span>
+                <span class="summary-intensity-pill" id="summaryIntensityPill"></span>
+              </div>
+              <div class="summary-time" id="summaryTotalTime"></div>
+            </div>
+            <div class="summary-flags" id="summaryFlags"></div>
+
+            <div class="progress-block">
+              <div class="progress-label-row">
+                <span>実施チェック進捗</span>
+                <strong id="progressCountText">0 / 0 種目</strong>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 調整理由カード（必須表示） -->
+          <div class="card reasons-card">
+            <h2 class="section-heading">なぜこの内容になったか（調整理由）</h2>
+            <ul class="reasons-list" id="reasonsList"></ul>
+          </div>
+
+          <!-- RAMP 種目リスト -->
+          <div id="rampListContainer" class="ramp-list"></div>
+
+          <!-- 完了＆履歴保存カード -->
+          <div class="card finish-card">
+            <h2 class="section-heading">実施記録を保存</h2>
+            <label for="sessionMemoInput" class="field-caption">ひとことメモ（任意・体の動きや感覚など）</label>
+            <input type="text" id="sessionMemoInput" class="memo-input" maxlength="100" placeholder="例：股関節がほぐれて走りやすかった">
+            <button type="button" class="primary-cta-btn" id="saveHistoryBtn">
+              実施履歴に保存する
+            </button>
+            <button type="button" class="secondary-action-btn" id="editConditionBtn">
+              体調を変更して作り直す
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 実施履歴画面 ==================== -->
+      <section id="view-history" class="view-section" aria-label="実施履歴一覧">
+        <div class="history-top-bar">
+          <div>
+            <h2 class="history-heading">実施履歴</h2>
+            <p class="history-sub" id="historyCountLabel">0件の記録（このブラウザ内に保存）</p>
+          </div>
+          <button type="button" class="text-danger-btn" id="clearHistoryBtn" hidden>すべて削除</button>
+        </div>
+
+        <div id="historyEmptyState" class="empty-card">
+          <p class="empty-title">実施履歴はまだありません</p>
+          <p class="empty-desc">ウォームアップを実施して「実施履歴に保存する」を押すと、ここに一覧表示されます。</p>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <!-- 片手操作向けボトムナビゲーション -->
+    <nav class="bottom-nav" aria-label="メインメニュー">
+      <button type="button" class="nav-btn is-active" data-nav="checkin" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">📝</span>
+        <span class="nav-label">体調入力</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="program">
+        <span class="nav-icon" aria-hidden="true">🏃‍♀️</span>
+        <span class="nav-label">今日のメニュー</span>
+        <span class="nav-dot" id="programReadyDot" hidden></span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="history">
+        <span class="nav-icon" aria-hidden="true">📋</span>
+        <span class="nav-label">実施履歴</span>
+      </button>
+    </nav>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="src/exercises.js"></script>
+  <script src="src/generator.js"></script>
+  <script src="src/storage.js"></script>
+  <script src="src/timer.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
