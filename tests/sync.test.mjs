@@ -317,3 +317,77 @@ test('flushPendingQueue 部分失敗時: 成功した項目のみキューから
   assert.equal(remaining[0].historyId, 'rec_fail');
   assert.equal(remaining[0].payload.athleteCode, 'H002');
 });
+
+test('buildGeneratedMenuPayload がメニュー作成直後の自動メール通知用ペイロードを構築する', () => {
+  const highFatigueProgram = Generator.generateProgram({
+    fatigue: 8,
+    painSites: ['knee'],
+    painLevel: 5,
+    sleepHours: 6,
+    sleepQuality: 'bad',
+    restingHr: 58,
+    baselineHr: 48,
+    menstrualStatus: 'normal',
+    anemiaSign: 'none',
+    purpose: 'point',
+    availableMinutes: 15
+  });
+
+  const payload = Sync.buildGeneratedMenuPayload({
+    athleteCode: 'H004',
+    program: highFatigueProgram,
+    date: '2026-12-02'
+  });
+
+  assert.equal(payload.eventType, 'menu_generated');
+  assert.equal(payload.notifyEmail, 'tsuji.kazuya@gmail.com');
+  assert.equal(payload.key, Sync.SHARED_KEY);
+  assert.equal(payload.athleteCode, 'H004');
+  assert.equal(payload.completed, false);
+  assert.equal(payload.staffConsult, true);
+  assert.ok(Array.isArray(payload.staffNotices) && payload.staffNotices.length > 0);
+  assert.ok(payload.menuSummary.length > 0);
+  assert.ok(Array.isArray(payload.adjustments) && payload.adjustments.length > 0);
+});
+
+test('sendGeneratedMenu が ENDPOINT_URL へ自動送信し、失敗時はキューへ保存する', async () => {
+  const storage = createMockStorage();
+  const payload = Sync.buildGeneratedMenuPayload({
+    athleteCode: 'H001',
+    program: sampleProgram,
+    date: '2026-12-02'
+  });
+
+  let sentBody = null;
+  const okRes = await Sync.sendGeneratedMenu(payload, {
+    storage,
+    fetchFn: async (url, init) => {
+      assert.equal(url, Sync.ENDPOINT_URL);
+      assert.equal(init.method, 'POST');
+      assert.equal(init.headers['Content-Type'], 'text/plain');
+      sentBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify({ ok: true, emailed: true });
+        }
+      };
+    }
+  });
+
+  assert.equal(okRes.ok, true);
+  assert.equal(sentBody.eventType, 'menu_generated');
+  assert.equal(sentBody.notifyEmail, 'tsuji.kazuya@gmail.com');
+  assert.equal(Sync.getPendingQueue(storage).length, 0);
+
+  const failRes = await Sync.sendGeneratedMenu(payload, {
+    storage,
+    fetchFn: async () => {
+      throw new Error('offline');
+    }
+  });
+  assert.equal(failRes.ok, false);
+  assert.equal(failRes.queued, true);
+  assert.equal(Sync.getPendingQueue(storage).length, 1);
+});

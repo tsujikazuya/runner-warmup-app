@@ -25,6 +25,7 @@
     currentProgram: null,
     checkedIds: new Set(),
     completionChecked: false,
+    notifiedCurrentProgram: false,
     savedCurrentProgram: false,
     isSubmitting: false,
     lastSyncResult: null,
@@ -308,11 +309,13 @@
       state.athleteCode = Sync.normalizeAthleteCode(val);
       syncAthleteUI();
       updateSaveButtonUI();
+      notifyGeneratedProgramIfReady();
     });
     bindRadioGroup(dom.finishAthleteCodeGroup, (val) => {
       state.athleteCode = Sync.normalizeAthleteCode(val);
       syncAthleteUI();
       updateSaveButtonUI();
+      notifyGeneratedProgramIfReady();
     });
     bindRadioGroup(dom.sleepQualityGroup, (val) => {
       state.form.sleepQuality = val;
@@ -521,6 +524,7 @@
     state.currentProgram = program;
     state.checkedIds = new Set();
     state.completionChecked = false;
+    state.notifiedCurrentProgram = false;
     state.savedCurrentProgram = false;
     state.isSubmitting = false;
     state.lastSyncResult = null;
@@ -532,6 +536,23 @@
     dom.programReadyDot.hidden = false;
     switchTab('program');
     showToast('今日のウォームアップを作成しました');
+
+    notifyGeneratedProgramIfReady();
+  }
+
+  function notifyGeneratedProgramIfReady() {
+    if (!state.currentProgram || state.notifiedCurrentProgram) return;
+    if (!Sync.isValidAthleteCode(state.athleteCode)) return;
+
+    state.notifiedCurrentProgram = true;
+    const payload = Sync.buildGeneratedMenuPayload({
+      athleteCode: state.athleteCode,
+      program: state.currentProgram
+    });
+
+    Sync.sendGeneratedMenu(payload).then(() => {
+      updatePendingQueueUI();
+    });
   }
 
   function renderProgram(program) {

@@ -20,6 +20,8 @@
   const ENDPOINT_URL =
     'https://script.google.com/macros/s/AKfycbxl33KSd4UzWu2f1Crbm2CGNixNxL6sVwDnThMpM81kcIdudj8d-JsiHIWPX98NenBs/exec';
   const SHARED_KEY = 'hagoromo-wup-2026';
+  const NOTIFY_EMAIL = 'tsuji.kazuya@gmail.com';
+  const EVENT_TYPE_GENERATED = 'menu_generated';
   const ATHLETE_CODES = ['H001', 'H002', 'H003', 'H004', 'H005'];
   const QUEUE_STORAGE_KEY = 'runner_warmup_pending_queue_v1';
   const MAX_QUEUE_ITEMS = 50;
@@ -128,6 +130,32 @@
       adjustments: reasons.slice(),
       completed: Boolean(completed)
     };
+  }
+
+  /**
+   * メニュー作成直後の自動メール通知用ペイロードを構築する
+   */
+  function buildGeneratedMenuPayload(params) {
+    const { athleteCode, program, date, notifyEmail } = params || {};
+    const base = buildRecordPayload({
+      athleteCode,
+      program,
+      completed: false,
+      date
+    });
+    return Object.assign(
+      {
+        eventType: EVENT_TYPE_GENERATED,
+        notifyEmail: notifyEmail || NOTIFY_EMAIL
+      },
+      base,
+      {
+        staffConsult: Boolean(program && program.needsStaffConsult),
+        staffNotices: Array.isArray(program && program.staffNotices)
+          ? program.staffNotices.slice()
+          : []
+      }
+    );
   }
 
   function getPendingQueue(customStorage) {
@@ -299,9 +327,15 @@
     savePendingQueue(next, customStorage);
   }
 
+  function sendGeneratedMenu(payload, options) {
+    return submitRecord(payload, options);
+  }
+
   const exported = {
     ENDPOINT_URL,
     SHARED_KEY,
+    NOTIFY_EMAIL,
+    EVENT_TYPE_GENERATED,
     ATHLETE_CODES,
     QUEUE_STORAGE_KEY,
     isValidAthleteCode,
@@ -309,11 +343,13 @@
     parseAthleteCodeFromSearch,
     formatLocalDate,
     buildRecordPayload,
+    buildGeneratedMenuPayload,
     getPendingQueue,
     savePendingQueue,
     enqueueRecord,
     postPayload,
     submitRecord,
+    sendGeneratedMenu,
     flushPendingQueue
   };
 
