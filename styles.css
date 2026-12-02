@@ -517,6 +517,14 @@ input {
   transform: scale(0.98);
 }
 
+.primary-cta-btn:disabled {
+  background: #a5b8b3;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.85;
+  transform: none;
+}
+
 .primary-cta-btn.is-saved {
   background: #3d7d57;
 }
@@ -1174,6 +1182,202 @@ input {
   border-radius: 14px;
   box-shadow: var(--shadow-md);
   z-index: 50;
+}
+
+/* ==================== 選手コード・完了チェック・送信ステータス ==================== */
+.header-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.athlete-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.athlete-badge.is-unset {
+  background: rgba(0, 0, 0, 0.18);
+  border-color: rgba(255, 255, 255, 0.25);
+  opacity: 0.9;
+}
+
+.athlete-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.athlete-chip-grid .choice-chip {
+  min-height: 46px;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.section-heading--inline {
+  margin-bottom: 0;
+}
+
+.finish-athlete-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.finish-athlete-pill.is-unset {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.finish-athlete-picker {
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.finish-athlete-picker .field-caption {
+  margin: 0 0 8px;
+}
+
+.completion-check-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: #f8faf9;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.completion-check-box.is-checked {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.completion-checkbox-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.completion-check-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid #9cb5ae;
+  background: #ffffff;
+  color: transparent;
+  font-size: 18px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all 0.15s ease;
+}
+
+.completion-check-box.is-checked .completion-check-mark {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.completion-check-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.completion-check-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.completion-check-sub {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.sync-status-note {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.sync-status-note.is-queued {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.pending-queue-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  border: 1.5px solid var(--warn-border);
+  color: var(--warn-text);
+}
+
+.pending-queue-text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.retry-queue-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--warn-border);
+  background: #ffffff;
+  color: var(--warn-text);
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.meta-chip--athlete {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.meta-chip--sent {
+  background: #e6f4ea;
+  color: #1e6b3a;
 }
 
 [hidden] {

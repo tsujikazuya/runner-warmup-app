@@ -51,6 +51,23 @@
     return record;
   }
 
+  function updateHistoryEntry(id, patch) {
+    if (!id || !patch) return null;
+    const history = getHistory();
+    let updated = null;
+    const next = history.map((item) => {
+      if (item && item.id === id) {
+        updated = Object.assign({}, item, patch);
+        return updated;
+      }
+      return item;
+    });
+    if (updated) {
+      saveHistory(next);
+    }
+    return updated;
+  }
+
   function deleteHistoryEntry(id) {
     const history = getHistory().filter((item) => item.id !== id);
     saveHistory(history);
@@ -98,6 +115,7 @@
   const exported = {
     getHistory,
     addHistoryEntry,
+    updateHistoryEntry,
     deleteHistoryEntry,
     clearHistory,
     getBaselineRestingHr,

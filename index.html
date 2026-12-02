@@ -13,7 +13,10 @@
     <header class="app-header">
       <div class="header-inner">
         <div>
-          <p class="header-date" id="todayDateLabel"></p>
+          <div class="header-meta-row">
+            <p class="header-date" id="todayDateLabel"></p>
+            <span class="athlete-badge" id="headerAthleteBadge">選手：未選択</span>
+          </div>
           <h1 class="header-title">今日のウォームアップ</h1>
         </div>
         <button type="button" class="sound-toggle-btn" id="soundToggleBtn" aria-pressed="true" title="タイマー効果音のオン／オフ">
@@ -32,6 +35,21 @@
         </p>
 
         <form id="checkinForm" novalidate>
+          <!-- 0. 選手コード（URLパラメータ ?a=H001〜H005 がない場合に表示） -->
+          <div class="card athlete-card" id="athleteSelectorCard">
+            <div class="card-header-row">
+              <span class="field-title">選手コード</span>
+              <span class="field-sub" id="athleteSelectHint">自分のコードを選択</span>
+            </div>
+            <div class="athlete-chip-grid" id="athleteCodeGroup" role="radiogroup" aria-label="選手コード">
+              <button type="button" class="choice-chip" data-value="H001" role="radio" aria-checked="false">H001</button>
+              <button type="button" class="choice-chip" data-value="H002" role="radio" aria-checked="false">H002</button>
+              <button type="button" class="choice-chip" data-value="H003" role="radio" aria-checked="false">H003</button>
+              <button type="button" class="choice-chip" data-value="H004" role="radio" aria-checked="false">H004</button>
+              <button type="button" class="choice-chip" data-value="H005" role="radio" aria-checked="false">H005</button>
+            </div>
+          </div>
+
           <!-- 1. 疲労感 -->
           <div class="card">
             <div class="card-header-row">
@@ -268,14 +286,41 @@
           <!-- RAMP 種目リスト -->
           <div id="rampListContainer" class="ramp-list"></div>
 
-          <!-- 完了＆履歴保存カード -->
+          <!-- 完了＆実施記録カード -->
           <div class="card finish-card">
-            <h2 class="section-heading">実施記録を保存</h2>
+            <div class="card-header-row">
+              <h2 class="section-heading section-heading--inline">実施を記録</h2>
+              <span class="finish-athlete-pill" id="finishAthletePill">選手：未選択</span>
+            </div>
+
+            <!-- URLパラメータ ?a= がなく未選択の場合にその場で選べるUI -->
+            <div class="finish-athlete-picker" id="finishAthletePicker" hidden>
+              <p class="field-caption">記録する選手コードを選択してください</p>
+              <div class="athlete-chip-grid" id="finishAthleteCodeGroup" role="radiogroup" aria-label="記録する選手コード">
+                <button type="button" class="choice-chip" data-value="H001" role="radio" aria-checked="false">H001</button>
+                <button type="button" class="choice-chip" data-value="H002" role="radio" aria-checked="false">H002</button>
+                <button type="button" class="choice-chip" data-value="H003" role="radio" aria-checked="false">H003</button>
+                <button type="button" class="choice-chip" data-value="H004" role="radio" aria-checked="false">H004</button>
+                <button type="button" class="choice-chip" data-value="H005" role="radio" aria-checked="false">H005</button>
+              </div>
+            </div>
+
             <label for="sessionMemoInput" class="field-caption">ひとことメモ（任意・体の動きや感覚など）</label>
             <input type="text" id="sessionMemoInput" class="memo-input" maxlength="100" placeholder="例：股関節がほぐれて走りやすかった">
-            <button type="button" class="primary-cta-btn" id="saveHistoryBtn">
-              実施履歴に保存する
+
+            <label class="completion-check-box" id="completionCheckBox" for="completionCheckbox">
+              <input type="checkbox" id="completionCheckbox" class="completion-checkbox-input">
+              <span class="completion-check-mark" aria-hidden="true">✓</span>
+              <span class="completion-check-body">
+                <span class="completion-check-title">実施完了チェック</span>
+                <span class="completion-check-sub" id="completionCheckSub">実施完了にチェックを入れると「実施を記録する」を押せます</span>
+              </span>
+            </label>
+
+            <button type="button" class="primary-cta-btn" id="saveHistoryBtn" disabled>
+              実施を記録する
             </button>
+            <p class="sync-status-note" id="syncStatusNote" hidden></p>
             <button type="button" class="secondary-action-btn" id="editConditionBtn">
               体調を変更して作り直す
             </button>
@@ -293,9 +338,14 @@
           <button type="button" class="text-danger-btn" id="clearHistoryBtn" hidden>すべて削除</button>
         </div>
 
+        <div id="pendingQueueBanner" class="pending-queue-banner" hidden>
+          <p class="pending-queue-text" id="pendingQueueText"></p>
+          <button type="button" class="retry-queue-btn" id="retryPendingBtn">今すぐ再送</button>
+        </div>
+
         <div id="historyEmptyState" class="empty-card">
           <p class="empty-title">実施履歴はまだありません</p>
-          <p class="empty-desc">ウォームアップを実施して「実施履歴に保存する」を押すと、ここに一覧表示されます。</p>
+          <p class="empty-desc">ウォームアップを実施して完了チェックを入れ、「実施を記録する」を押すとここに一覧表示されます。</p>
         </div>
 
         <div id="historyList" class="history-list"></div>
@@ -327,6 +377,7 @@
   <script src="src/generator.js"></script>
   <script src="src/storage.js"></script>
   <script src="src/timer.js"></script>
+  <script src="src/sync.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

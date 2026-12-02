@@ -4,10 +4,12 @@
 (function () {
   'use strict';
 
-  const { Exercises, Generator, Storage, Timer } = window.WarmupApp;
+  const { Exercises, Generator, Storage, Timer, Sync } = window.WarmupApp;
 
   const state = {
     activeTab: 'checkin',
+    athleteCode: null,
+    athleteFromUrl: false,
     form: {
       fatigue: 3,
       painSites: ['none'],
@@ -22,7 +24,10 @@
     },
     currentProgram: null,
     checkedIds: new Set(),
+    completionChecked: false,
     savedCurrentProgram: false,
+    isSubmitting: false,
+    lastSyncResult: null,
     soundEnabled: Storage.getSoundEnabled()
   };
 
@@ -46,6 +51,10 @@
   const dom = {};
 
   function init() {
+    const urlAthleteCode = Sync.parseAthleteCodeFromSearch(window.location.search);
+    state.athleteCode = urlAthleteCode;
+    state.athleteFromUrl = Boolean(urlAthleteCode);
+
     cacheDom();
     renderTodayDate();
     renderPainSiteChips();
@@ -55,12 +64,21 @@
     bindNavEvents();
     bindProgramEvents();
     bindHistoryEvents();
+    syncAthleteUI();
     syncFormUI();
+    updatePendingQueueUI();
     renderHistory();
+
+    // 次回起動時の自動再送
+    flushQueueAndNotify(false);
+    window.addEventListener('online', () => {
+      flushQueueAndNotify(false);
+    });
   }
 
   function cacheDom() {
     dom.todayDateLabel = document.getElementById('todayDateLabel');
+    dom.headerAthleteBadge = document.getElementById('headerAthleteBadge');
     dom.soundToggleBtn = document.getElementById('soundToggleBtn');
     dom.soundIcon = document.getElementById('soundIcon');
     dom.soundText = document.getElementById('soundText');
@@ -73,6 +91,11 @@
     };
     dom.navButtons = Array.from(document.querySelectorAll('.nav-btn'));
     dom.programReadyDot = document.getElementById('programReadyDot');
+
+    // Athlete selector
+    dom.athleteSelectorCard = document.getElementById('athleteSelectorCard');
+    dom.athleteSelectHint = document.getElementById('athleteSelectHint');
+    dom.athleteCodeGroup = document.getElementById('athleteCodeGroup');
 
     // Checkin form
     dom.checkinForm = document.getElementById('checkinForm');
@@ -123,13 +146,23 @@
     dom.progressFill = document.getElementById('progressFill');
     dom.reasonsList = document.getElementById('reasonsList');
     dom.rampListContainer = document.getElementById('rampListContainer');
+    dom.finishAthletePill = document.getElementById('finishAthletePill');
+    dom.finishAthletePicker = document.getElementById('finishAthletePicker');
+    dom.finishAthleteCodeGroup = document.getElementById('finishAthleteCodeGroup');
     dom.sessionMemoInput = document.getElementById('sessionMemoInput');
+    dom.completionCheckBox = document.getElementById('completionCheckBox');
+    dom.completionCheckbox = document.getElementById('completionCheckbox');
+    dom.completionCheckSub = document.getElementById('completionCheckSub');
     dom.saveHistoryBtn = document.getElementById('saveHistoryBtn');
+    dom.syncStatusNote = document.getElementById('syncStatusNote');
     dom.editConditionBtn = document.getElementById('editConditionBtn');
 
     // History view
     dom.historyCountLabel = document.getElementById('historyCountLabel');
     dom.clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    dom.pendingQueueBanner = document.getElementById('pendingQueueBanner');
+    dom.pendingQueueText = document.getElementById('pendingQueueText');
+    dom.retryPendingBtn = document.getElementById('retryPendingBtn');
     dom.historyEmptyState = document.getElementById('historyEmptyState');
     dom.historyList = document.getElementById('historyList');
 
@@ -271,6 +304,16 @@
     });
 
     // ラジオグループ共通バインド
+    bindRadioGroup(dom.athleteCodeGroup, (val) => {
+      state.athleteCode = Sync.normalizeAthleteCode(val);
+      syncAthleteUI();
+      updateSaveButtonUI();
+    });
+    bindRadioGroup(dom.finishAthleteCodeGroup, (val) => {
+      state.athleteCode = Sync.normalizeAthleteCode(val);
+      syncAthleteUI();
+      updateSaveButtonUI();
+    });
     bindRadioGroup(dom.sleepQualityGroup, (val) => {
       state.form.sleepQuality = val;
       syncFormUI();
@@ -313,6 +356,37 @@
       btn.classList.toggle('is-selected', isSelected);
       btn.setAttribute('aria-checked', String(isSelected));
     });
+  }
+
+  function syncAthleteUI() {
+    const code = state.athleteCode;
+
+    // ヘッダー表示
+    if (code) {
+      dom.headerAthleteBadge.textContent = `選手：${code}`;
+      dom.headerAthleteBadge.classList.remove('is-unset');
+    } else {
+      dom.headerAthleteBadge.textContent = '選手：未選択';
+      dom.headerAthleteBadge.classList.add('is-unset');
+    }
+
+    // URLパラメータ ?a=H001〜H005 がある場合は選択UIを非表示、ない場合は表示
+    dom.athleteSelectorCard.hidden = state.athleteFromUrl;
+    if (!state.athleteFromUrl) {
+      updateRadioGroupUI(dom.athleteCodeGroup, code || '');
+      dom.athleteSelectHint.textContent = code ? `選択中：${code}` : '自分のコードを選択';
+    }
+
+    // 実施記録カード側の表示とフォールバック選択UI
+    if (code) {
+      dom.finishAthletePill.textContent = `選手：${code}`;
+      dom.finishAthletePill.classList.remove('is-unset');
+    } else {
+      dom.finishAthletePill.textContent = '選手：未選択';
+      dom.finishAthletePill.classList.add('is-unset');
+    }
+    dom.finishAthletePicker.hidden = state.athleteFromUrl || Boolean(code);
+    updateRadioGroupUI(dom.finishAthleteCodeGroup, code || '');
   }
 
   function syncFormUI() {
@@ -420,6 +494,11 @@
   function bindProgramEvents() {
     dom.goToCheckinBtn.addEventListener('click', () => switchTab('checkin'));
     dom.editConditionBtn.addEventListener('click', () => switchTab('checkin'));
+    dom.completionCheckbox.addEventListener('change', (e) => {
+      state.completionChecked = Boolean(e.target.checked);
+      updateCompletionUI();
+      updateSaveButtonUI();
+    });
     dom.saveHistoryBtn.addEventListener('click', handleSaveHistory);
   }
 
@@ -441,7 +520,10 @@
 
     state.currentProgram = program;
     state.checkedIds = new Set();
+    state.completionChecked = false;
     state.savedCurrentProgram = false;
+    state.isSubmitting = false;
+    state.lastSyncResult = null;
     dom.sessionMemoInput.value = '';
 
     timerManager.initItems(program.items);
@@ -544,7 +626,9 @@
       dom.rampListContainer.appendChild(block);
     });
 
+    syncAthleteUI();
     updateProgressUI();
+    updateCompletionUI();
     updateSaveButtonUI();
   }
 
@@ -712,25 +796,82 @@
     dom.progressCountText.textContent = `${done} / ${total} 種目`;
     dom.progressFill.style.width = `${pct}%`;
     dom.progressTrack.setAttribute('aria-valuenow', String(pct));
-  }
 
-  function updateSaveButtonUI() {
-    if (state.savedCurrentProgram) {
-      dom.saveHistoryBtn.textContent = '実施履歴に保存済み（履歴を見る）';
-      dom.saveHistoryBtn.classList.add('is-saved');
-    } else {
-      dom.saveHistoryBtn.textContent = '実施履歴に保存する';
-      dom.saveHistoryBtn.classList.remove('is-saved');
+    if (total > 0 && done === total && !state.completionChecked && !state.savedCurrentProgram) {
+      state.completionChecked = true;
+      updateCompletionUI();
+      updateSaveButtonUI();
     }
   }
 
-  function handleSaveHistory() {
+  function updateCompletionUI() {
+    dom.completionCheckbox.checked = state.completionChecked;
+    dom.completionCheckbox.disabled = state.savedCurrentProgram || state.isSubmitting;
+    dom.completionCheckBox.classList.toggle('is-checked', state.completionChecked);
+    if (state.savedCurrentProgram) {
+      dom.completionCheckSub.textContent = 'このメニューの実施は記録済みです';
+    } else if (state.completionChecked) {
+      dom.completionCheckSub.textContent = '完了チェック済み！「実施を記録する」を押してください';
+    } else {
+      dom.completionCheckSub.textContent = '実施完了にチェックを入れると「実施を記録する」を押せます';
+    }
+  }
+
+  function updateSaveButtonUI() {
+    if (state.isSubmitting) {
+      dom.saveHistoryBtn.textContent = '記録・送信中…';
+      dom.saveHistoryBtn.disabled = true;
+      dom.saveHistoryBtn.classList.remove('is-saved');
+    } else if (state.savedCurrentProgram) {
+      dom.saveHistoryBtn.textContent = '記録済み（履歴を見る）';
+      dom.saveHistoryBtn.disabled = false;
+      dom.saveHistoryBtn.classList.add('is-saved');
+    } else {
+      dom.saveHistoryBtn.textContent = '実施を記録する';
+      dom.saveHistoryBtn.disabled = !state.completionChecked;
+      dom.saveHistoryBtn.classList.remove('is-saved');
+    }
+
+    if (state.lastSyncResult === 'sent') {
+      dom.syncStatusNote.hidden = false;
+      dom.syncStatusNote.classList.remove('is-queued');
+      dom.syncStatusNote.textContent = `選手 ${state.athleteCode} の実施データを送信しました。`;
+    } else if (state.lastSyncResult === 'queued') {
+      dom.syncStatusNote.hidden = false;
+      dom.syncStatusNote.classList.add('is-queued');
+      dom.syncStatusNote.textContent =
+        '通信エラーのため端末の送信待ちキューに保存しました。次回起動時に自動で再送されます。';
+    } else {
+      dom.syncStatusNote.hidden = true;
+      dom.syncStatusNote.textContent = '';
+    }
+  }
+
+  async function handleSaveHistory() {
     if (!state.currentProgram) return;
 
     if (state.savedCurrentProgram) {
       switchTab('history');
       return;
     }
+
+    if (state.isSubmitting) return;
+
+    if (!state.completionChecked) {
+      showToast('実施完了チェックを入れてから記録してください');
+      return;
+    }
+
+    if (!Sync.isValidAthleteCode(state.athleteCode)) {
+      dom.finishAthletePicker.hidden = false;
+      dom.finishAthletePicker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('選手コード（H001〜H005）を選択してください');
+      return;
+    }
+
+    state.isSubmitting = true;
+    updateCompletionUI();
+    updateSaveButtonUI();
 
     const program = state.currentProgram;
     const checkedList = program.items.map((item) => ({
@@ -740,7 +881,9 @@
       checked: state.checkedIds.has(item.id)
     }));
 
-    Storage.addHistoryEntry({
+    const record = Storage.addHistoryEntry({
+      athleteCode: state.athleteCode,
+      syncStatus: 'sending',
       input: program.input,
       meta: program.meta,
       reasons: program.reasons,
@@ -752,11 +895,65 @@
       memo: dom.sessionMemoInput.value.trim()
     });
 
+    const payload = Sync.buildRecordPayload({
+      athleteCode: state.athleteCode,
+      program,
+      completed: state.completionChecked
+    });
+
+    const result = await Sync.submitRecord(payload, { historyId: record.id });
+
+    if (result.ok) {
+      Storage.updateHistoryEntry(record.id, { syncStatus: 'sent' });
+      state.lastSyncResult = 'sent';
+      showToast('実施を記録・送信しました');
+    } else {
+      Storage.updateHistoryEntry(record.id, { syncStatus: 'queued' });
+      state.lastSyncResult = 'queued';
+      showToast('端末に保存しました（次回起動時に自動再送します）');
+    }
+
     state.savedCurrentProgram = true;
+    state.isSubmitting = false;
+    updateCompletionUI();
     updateSaveButtonUI();
     updateBaselineHrHint();
+    updatePendingQueueUI();
     renderHistory();
-    showToast('実施履歴を保存しました');
+
+    if (result.ok && Sync.getPendingQueue().length > 0) {
+      flushQueueAndNotify(false);
+    }
+  }
+
+  function updatePendingQueueUI() {
+    const pending = Sync.getPendingQueue();
+    if (pending.length > 0) {
+      dom.pendingQueueBanner.hidden = false;
+      dom.pendingQueueText.textContent = `未送信の記録が ${pending.length} 件あります（次回起動時に自動再送されます）`;
+    } else {
+      dom.pendingQueueBanner.hidden = true;
+    }
+  }
+
+  async function flushQueueAndNotify(isManual) {
+    const result = await Sync.flushPendingQueue();
+    if (result.sentHistoryIds && result.sentHistoryIds.length > 0) {
+      result.sentHistoryIds.forEach((historyId) => {
+        Storage.updateHistoryEntry(historyId, { syncStatus: 'sent' });
+      });
+    }
+    updatePendingQueueUI();
+    if (result.sent > 0) {
+      renderHistory();
+      showToast(
+        isManual
+          ? `未送信の記録（${result.sent}件）を再送しました`
+          : `未送信の記録（${result.sent}件）を自動再送しました`
+      );
+    } else if (isManual && result.attempted > 0) {
+      showToast('再送できませんでした。通信環境を確認して再度お試しください');
+    }
   }
 
   // ==================== 実施履歴画面 ====================
@@ -768,6 +965,10 @@
         renderHistory();
         showToast('実施履歴をすべて削除しました');
       }
+    });
+
+    dom.retryPendingBtn.addEventListener('click', () => {
+      flushQueueAndNotify(true);
     });
   }
 
@@ -808,6 +1009,14 @@
 
     const inp = entry.input || {};
     const meta = entry.meta || {};
+    if (entry.athleteCode) {
+      pills.appendChild(makeMetaChip(`選手 ${entry.athleteCode}`, 'meta-chip--athlete'));
+    }
+    if (entry.syncStatus === 'sent') {
+      pills.appendChild(makeMetaChip('送信済み', 'meta-chip--sent'));
+    } else if (entry.syncStatus === 'queued') {
+      pills.appendChild(makeMetaChip('送信待ち', 'meta-chip--warn'));
+    }
     const purposeLabel = meta.purposeLabel || Generator.PURPOSE_LABELS[inp.purpose] || '練習';
     pills.appendChild(makeMetaChip(purposeLabel, 'meta-chip--purpose'));
     pills.appendChild(makeMetaChip(`約${meta.totalMinutesRounded || 10}分`));
