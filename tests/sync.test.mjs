@@ -391,3 +391,16 @@ test('sendGeneratedMenu が ENDPOINT_URL へ自動送信し、失敗時はキュ
   assert.equal(failRes.queued, true);
   assert.equal(Sync.getPendingQueue(storage).length, 1);
 });
+
+test('送信ゲート: Asia/Tokyo の日付で 2027-03-01 から送信可能になる', () => {
+  assert.equal(Sync.SEND_START_DATE, '2027-03-01');
+  assert.equal(Sync.SEND_GATE_MESSAGE, '3月から送信できます');
+  // 2027-02-28 23:59:59 JST = 2027-02-28T14:59:59Z → まだ送信不可
+  assert.equal(Sync.tokyoDateString(new Date('2027-02-28T14:59:59Z')), '2027-02-28');
+  assert.equal(Sync.isSendEnabled(new Date('2027-02-28T14:59:59Z')), false);
+  // 2027-03-01 00:00:00 JST = 2027-02-28T15:00:00Z → 送信可能
+  assert.equal(Sync.tokyoDateString(new Date('2027-02-28T15:00:00Z')), '2027-03-01');
+  assert.equal(Sync.isSendEnabled(new Date('2027-02-28T15:00:00Z')), true);
+  // 2026年内は送信不可
+  assert.equal(Sync.isSendEnabled(new Date('2026-12-31T14:59:59Z')), false);
+});

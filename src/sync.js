@@ -25,6 +25,39 @@
   const ATHLETE_CODES = ['H001', 'H002', 'H003', 'H004', 'H005'];
   const QUEUE_STORAGE_KEY = 'runner_warmup_pending_queue_v1';
   const MAX_QUEUE_ITEMS = 50;
+  // 送信開始日（Asia/Tokyo の日付がこの日付以降のときだけ送信する）
+  const SEND_START_DATE = '2027-03-01';
+  const SEND_GATE_MESSAGE = '3月から送信できます';
+
+  /**
+   * Asia/Tokyo の日付を 'YYYY-MM-DD' で返す
+   */
+  function tokyoDateString(dateInput) {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput || Date.now());
+    const target = Number.isNaN(d.getTime()) ? new Date() : d;
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Tokyo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(target);
+      const map = {};
+      parts.forEach((p) => {
+        map[p.type] = p.value;
+      });
+      return `${map.year}-${map.month}-${map.day}`;
+    } catch (_) {
+      return formatLocalDate(target);
+    }
+  }
+
+  /**
+   * 送信が有効な期間かどうか（2027-03-01 以降のみ送信する）
+   */
+  function isSendEnabled(dateInput) {
+    return tokyoDateString(dateInput) >= SEND_START_DATE;
+  }
 
   let isFlushingDefault = false;
 
@@ -338,6 +371,10 @@
     EVENT_TYPE_GENERATED,
     ATHLETE_CODES,
     QUEUE_STORAGE_KEY,
+    SEND_START_DATE,
+    SEND_GATE_MESSAGE,
+    tokyoDateString,
+    isSendEnabled,
     isValidAthleteCode,
     normalizeAthleteCode,
     parseAthleteCodeFromSearch,

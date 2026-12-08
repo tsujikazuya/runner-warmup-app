@@ -542,6 +542,8 @@
 
   function notifyGeneratedProgramIfReady() {
     if (!state.currentProgram || state.notifiedCurrentProgram) return;
+    // 送信開始日（2027-03-01）までは外部送信しない
+    if (!Sync.isSendEnabled()) return;
     if (!Sync.isValidAthleteCode(state.athleteCode)) return;
 
     state.notifiedCurrentProgram = true;
@@ -857,11 +859,20 @@
       dom.syncStatusNote.hidden = false;
       dom.syncStatusNote.classList.remove('is-queued');
       dom.syncStatusNote.textContent = `選手 ${state.athleteCode} の実施データを送信しました。`;
+    } else if (state.lastSyncResult === 'gated') {
+      dom.syncStatusNote.hidden = false;
+      dom.syncStatusNote.classList.add('is-queued');
+      dom.syncStatusNote.textContent =
+        '記録はこの端末に保存しました。3月から送信できます（3月以降、起動時に自動で送信されます）。';
     } else if (state.lastSyncResult === 'queued') {
       dom.syncStatusNote.hidden = false;
       dom.syncStatusNote.classList.add('is-queued');
       dom.syncStatusNote.textContent =
         '通信エラーのため端末の送信待ちキューに保存しました。次回起動時に自動で再送されます。';
+    } else if (!Sync.isSendEnabled()) {
+      dom.syncStatusNote.hidden = false;
+      dom.syncStatusNote.classList.add('is-queued');
+      dom.syncStatusNote.textContent = '3月から送信できます。それまでは記録はこの端末に保存されます。';
     } else {
       dom.syncStatusNote.hidden = true;
       dom.syncStatusNote.textContent = '';
@@ -922,12 +933,24 @@
       completed: state.completionChecked
     });
 
-    const result = await Sync.submitRecord(payload, { historyId: record.id });
+    let result;
+    if (!Sync.isSendEnabled()) {
+      // 送信開始日（2027-03-01）までは送信せず、端末内の送信待ちキューに保存する。
+      // 3月以降は起動時の自動再送（flushQueueAndNotify）で送信され、送信済みに更新される。
+      Sync.enqueueRecord(payload, { historyId: record.id });
+      result = { ok: false, queued: true, gated: true };
+    } else {
+      result = await Sync.submitRecord(payload, { historyId: record.id });
+    }
 
     if (result.ok) {
       Storage.updateHistoryEntry(record.id, { syncStatus: 'sent' });
       state.lastSyncResult = 'sent';
       showToast('実施を記録・送信しました');
+    } else if (result.gated) {
+      Storage.updateHistoryEntry(record.id, { syncStatus: 'queued' });
+      state.lastSyncResult = 'gated';
+      showToast('端末に保存しました（3月から送信できます）');
     } else {
       Storage.updateHistoryEntry(record.id, { syncStatus: 'queued' });
       state.lastSyncResult = 'queued';
@@ -951,13 +974,23 @@
     const pending = Sync.getPendingQueue();
     if (pending.length > 0) {
       dom.pendingQueueBanner.hidden = false;
-      dom.pendingQueueText.textContent = `未送信の記録が ${pending.length} 件あります（次回起動時に自動再送されます）`;
+      dom.pendingQueueText.textContent = Sync.isSendEnabled()
+        ? `未送信の記録が ${pending.length} 件あります（次回起動時に自動再送されます）`
+        : `未送信の記録が ${pending.length} 件あります（3月から送信できます）`;
     } else {
       dom.pendingQueueBanner.hidden = true;
     }
   }
 
   async function flushQueueAndNotify(isManual) {
+    // 送信開始日（2027-03-01）までは再送しない（記録は端末内に残る）
+    if (!Sync.isSendEnabled()) {
+      updatePendingQueueUI();
+      if (isManual) {
+        showToast('3月から送信できます');
+      }
+      return;
+    }
     const result = await Sync.flushPendingQueue();
     if (result.sentHistoryIds && result.sentHistoryIds.length > 0) {
       result.sentHistoryIds.forEach((historyId) => {
