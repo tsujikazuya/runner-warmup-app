@@ -44,16 +44,18 @@ test('定数（ENDPOINT_URL・SHARED_KEY・ATHLETE_CODES）が仕様どおり定
     'https://script.google.com/macros/s/AKfycbxl33KSd4UzWu2f1Crbm2CGNixNxL6sVwDnThMpM81kcIdudj8d-JsiHIWPX98NenBs/exec'
   );
   assert.equal(Sync.SHARED_KEY, 'hagoromo-wup-2026');
-  assert.deepEqual(Sync.ATHLETE_CODES, ['H001', 'H002', 'H003', 'H004', 'H005']);
+  assert.deepEqual(Sync.ATHLETE_CODES, ['H001', 'H002', 'H003', 'H004', 'H005', 'H006', 'H007', 'H008', 'H009', 'H010']);
 });
 
-test('URLパラメータ ?a=H001〜H005 から選手コードを正しく受け取り、未指定や範囲外はnullを返す', () => {
+test('URLパラメータ ?a=H001〜H010 から選手コードを正しく受け取り、未指定や範囲外はnullを返す', () => {
   assert.equal(Sync.parseAthleteCodeFromSearch('?a=H001'), 'H001');
   assert.equal(Sync.parseAthleteCodeFromSearch('?a=h005'), 'H005');
   assert.equal(Sync.parseAthleteCodeFromSearch('?foo=1&a=H003&bar=2'), 'H003');
   assert.equal(Sync.parseAthleteCodeFromSearch(''), null);
   assert.equal(Sync.parseAthleteCodeFromSearch('?a='), null);
-  assert.equal(Sync.parseAthleteCodeFromSearch('?a=H006'), null);
+  assert.equal(Sync.parseAthleteCodeFromSearch('?a=H006'), 'H006');
+  assert.equal(Sync.parseAthleteCodeFromSearch('?a=H010'), 'H010');
+  assert.equal(Sync.parseAthleteCodeFromSearch('?a=H011'), null);
   assert.equal(Sync.parseAthleteCodeFromSearch('?a=INVALID'), null);
 });
 

@@ -373,7 +373,7 @@
       dom.headerAthleteBadge.classList.add('is-unset');
     }
 
-    // URLパラメータ ?a=H001〜H005 がある場合は選択UIを非表示、ない場合は表示
+    // URLパラメータ ?a=H001〜H010 がある場合は選択UIを非表示、ない場合は表示
     dom.athleteSelectorCard.hidden = state.athleteFromUrl;
     if (!state.athleteFromUrl) {
       updateRadioGroupUI(dom.athleteCodeGroup, code || '');
@@ -897,7 +897,7 @@
     if (!Sync.isValidAthleteCode(state.athleteCode)) {
       dom.finishAthletePicker.hidden = false;
       dom.finishAthletePicker.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast('選手コード（H001〜H005）を選択してください');
+      showToast('選手コード（H001〜H010）を選択してください');
       return;
     }
 

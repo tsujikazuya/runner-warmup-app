@@ -1,6 +1,6 @@
 /**
  * 実施データの外部送信（Google Apps Script）と送信待ちキュー管理
- * - URLパラメータ ?a=H001〜H005 の選手コード解析
+ * - URLパラメータ ?a=H001〜H010 の選手コード解析
  * - 送信ペイロード構築（JSON / Content-Type: text/plain）
  * - 送信失敗時の localStorage キュー保存と次回起動時の自動再送
  */
@@ -22,7 +22,7 @@
   const SHARED_KEY = 'hagoromo-wup-2026';
   const NOTIFY_EMAIL = 'tsuji.kazuya@gmail.com';
   const EVENT_TYPE_GENERATED = 'menu_generated';
-  const ATHLETE_CODES = ['H001', 'H002', 'H003', 'H004', 'H005'];
+  const ATHLETE_CODES = ['H001', 'H002', 'H003', 'H004', 'H005', 'H006', 'H007', 'H008', 'H009', 'H010'];
   const QUEUE_STORAGE_KEY = 'runner_warmup_pending_queue_v1';
   const MAX_QUEUE_ITEMS = 50;
   // 送信開始日（Asia/Tokyo の日付がこの日付以降のときだけ送信する）
