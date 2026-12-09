@@ -16,6 +16,9 @@
     .pin-gate-error{color:#c0392b;font-size:13px;margin:0 0 12px}
     .pin-gate-btn{width:100%;background:#1E6B63;color:#fff;border:none;font-size:16px;font-weight:700;padding:13px;border-radius:10px;cursor:pointer}
     body.pin-locked{overflow:hidden}
+    /* 選手PINで固定されているとき、他の選手のチップは選べない */
+    #athleteCodeGroup button:disabled,#finishAthleteCodeGroup button:disabled{opacity:.4;cursor:not-allowed}
+    #athleteCodeGroup button.is-locked-own,#finishAthleteCodeGroup button.is-locked-own{outline:2px solid #1E6B63;outline-offset:1px}
   </style>
 </head>
 <body>
@@ -23,7 +26,7 @@
   <div class="pin-gate" id="pinGate" style="display:none">
     <div class="pin-gate-card">
       <p class="pin-gate-title">PINを入力してください</p>
-      <p class="pin-gate-desc">このアプリは羽衣国際大学女子駅伝部専用です。PINは監督から案内された数字を入力してください。</p>
+      <p class="pin-gate-desc">このアプリは羽衣国際大学女子駅伝部専用です。自分のPINを入力してください。PINは監督から案内されます。選手本人のPINを入れると、自分のコードに固定されます。</p>
       <form id="pinGateForm">
         <input id="pinGateInput" class="pin-gate-input" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="4桁のPIN" aria-label="PIN">
         <p class="pin-gate-error" id="pinGateError" style="display:none">PINが違います。もう一度入力してください。</p>

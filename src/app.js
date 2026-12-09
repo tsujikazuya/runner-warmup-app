@@ -5,11 +5,13 @@
   'use strict';
 
   const { Exercises, Generator, Storage, Timer, Sync } = window.WarmupApp;
+  const Pin = window.WarmupApp.Pin || null;
 
   const state = {
     activeTab: 'checkin',
     athleteCode: null,
     athleteFromUrl: false,
+    pinLock: null,
     form: {
       fatigue: 3,
       painSites: ['none'],
@@ -55,6 +57,17 @@
     const urlAthleteCode = Sync.parseAthleteCodeFromSearch(window.location.search);
     state.athleteCode = urlAthleteCode;
     state.athleteFromUrl = Boolean(urlAthleteCode);
+
+    // PINゲートの固定状態（セッション内に解除済みの場合）。選手PINで固定されている
+    // 場合は、URLパラメータ ?a= よりPIN側を優先する
+    state.pinLock = Pin && typeof Pin.getLock === 'function' ? Pin.getLock() : null;
+    if (isAthleteLocked()) {
+      state.athleteCode = state.pinLock.athleteCode;
+    }
+    // PIN入力で解除されたら、その場で固定状態を反映する
+    document.addEventListener('pin-unlock', (event) => {
+      applyPinLock(event.detail);
+    });
 
     cacheDom();
     renderTodayDate();
@@ -306,12 +319,14 @@
 
     // ラジオグループ共通バインド
     bindRadioGroup(dom.athleteCodeGroup, (val) => {
+      if (isAthleteLocked() && Sync.normalizeAthleteCode(val) !== state.pinLock.athleteCode) return;
       state.athleteCode = Sync.normalizeAthleteCode(val);
       syncAthleteUI();
       updateSaveButtonUI();
       notifyGeneratedProgramIfReady();
     });
     bindRadioGroup(dom.finishAthleteCodeGroup, (val) => {
+      if (isAthleteLocked() && Sync.normalizeAthleteCode(val) !== state.pinLock.athleteCode) return;
       state.athleteCode = Sync.normalizeAthleteCode(val);
       syncAthleteUI();
       updateSaveButtonUI();
@@ -361,6 +376,38 @@
     });
   }
 
+  /** 選手PINで本人に固定されているかどうか */
+  function isAthleteLocked() {
+    return Boolean(state.pinLock && state.pinLock.mode === 'athlete' && state.pinLock.athleteCode);
+  }
+
+  /** PINゲート解除時に固定状態を反映する（選手PINなら本人のコードに固定） */
+  function applyPinLock(lock) {
+    state.pinLock = lock || null;
+    if (isAthleteLocked()) {
+      state.athleteCode = state.pinLock.athleteCode;
+    }
+    syncAthleteUI();
+    updateSaveButtonUI();
+    renderHistory();
+  }
+
+  /** 選手固定中は、自分のチップ以外を選べないようにする */
+  function applyAthleteChipLock(container) {
+    if (!container) return;
+    const lockedCode = isAthleteLocked() ? state.pinLock.athleteCode : null;
+    container.querySelectorAll('button[data-value]').forEach((btn) => {
+      const isOwn = Boolean(lockedCode) && btn.dataset.value === lockedCode;
+      btn.disabled = Boolean(lockedCode) && !isOwn;
+      btn.classList.toggle('is-locked-own', isOwn);
+      if (lockedCode && !isOwn) {
+        btn.setAttribute('aria-disabled', 'true');
+      } else {
+        btn.removeAttribute('aria-disabled');
+      }
+    });
+  }
+
   function syncAthleteUI() {
     const code = state.athleteCode;
 
@@ -377,8 +424,13 @@
     dom.athleteSelectorCard.hidden = state.athleteFromUrl;
     if (!state.athleteFromUrl) {
       updateRadioGroupUI(dom.athleteCodeGroup, code || '');
-      dom.athleteSelectHint.textContent = code ? `選択中：${code}` : '自分のコードを選択';
+      dom.athleteSelectHint.textContent = isAthleteLocked()
+        ? `選択中：${code}（PINで固定されています）`
+        : code
+          ? `選択中：${code}`
+          : '自分のコードを選択';
     }
+    applyAthleteChipLock(dom.athleteCodeGroup);
 
     // 実施記録カード側の表示とフォールバック選択UI
     if (code) {
@@ -390,6 +442,7 @@
     }
     dom.finishAthletePicker.hidden = state.athleteFromUrl || Boolean(code);
     updateRadioGroupUI(dom.finishAthleteCodeGroup, code || '');
+    applyAthleteChipLock(dom.finishAthleteCodeGroup);
   }
 
   function syncFormUI() {
@@ -1027,7 +1080,11 @@
   }
 
   function renderHistory() {
-    const history = Storage.getHistory();
+    const allHistory = Storage.getHistory();
+    // 選手PINで固定されている場合は、本人のコードの記録だけを表示する
+    const history = isAthleteLocked()
+      ? allHistory.filter((entry) => entry.athleteCode === state.pinLock.athleteCode)
+      : allHistory;
     dom.historyCountLabel.textContent = `${history.length}件の記録（このブラウザ内に保存）`;
     dom.clearHistoryBtn.hidden = history.length === 0;
     dom.historyEmptyState.hidden = history.length > 0;
