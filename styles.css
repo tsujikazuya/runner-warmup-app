@@ -1218,11 +1218,30 @@ input {
 }
 
 .athlete-chip-grid .choice-chip {
-  min-height: 46px;
+  min-height: 52px;
   padding: 6px 4px;
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.02em;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.athlete-chip-name {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.athlete-chip-code {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-sub);
+}
+
+.choice-chip.is-selected .athlete-chip-code {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .section-heading--inline {
