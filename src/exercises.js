@@ -177,6 +177,20 @@
         'うっすら汗ばむ程度を目安にし、息を上げすぎない'
       ]
     },
+    marker_walk_whip: {
+      id: 'raise_marker_walk_whip',
+      phase: 'raise',
+      name: 'マーカーウォーク 20m（小さい鞭）',
+      prescription: '20m × 4本（約2分）',
+      durationSec: 120,
+      intensity: 'low',
+      isPlyometric: false,
+      points: [
+        '歩行は小さい鞭。膝を前に運び、足を体の真下に置く',
+        '10mマーカーから先だけ「膝前・足下・軽く」を意識する。前半は何も考えない',
+        'マーカーは区間の目印。1歩ごとの足の置き場所には置かない（届きに行く癖が付く）'
+      ]
+    },
     race_short_jog: {
       id: 'raise_race_short_jog',
       phase: 'raise',
@@ -253,6 +267,20 @@
         'ふくらはぎやアキレス腱に張りがある日は両脚で浅めに行う'
       ]
     },
+    single_leg_hip_lift: {
+      id: 'act_single_leg_hip_lift',
+      phase: 'activate',
+      name: '片脚ヒップリフト（骨盤水平）',
+      prescription: '左右各8回（約90秒）',
+      durationSec: 90,
+      intensity: 'low',
+      isPlyometric: false,
+      points: [
+        '仰向けで片脚を持ち上げ、お尻で床を押して腰を持ち上げる',
+        '骨盤が左右に傾かない範囲で。着地で骨盤を水平に保つ土台づくり',
+        '腰を反らせるのではなく、お尻の力で持ち上げる'
+      ]
+    },
     mini_lunge_core: {
       id: 'act_mini_lunge_core',
       phase: 'activate',
@@ -327,6 +355,34 @@
         '前後に脚を開き、胸をやさしく開いて胸郭と股関節を同時にほぐす',
         '呼吸に合わせて滑らかに動き、腕振りの可動域を広げる',
         '呼吸が止まらない心地よい範囲にとどめる'
+      ]
+    },
+    knee_to_wall_check: {
+      id: 'mob_knee_to_wall_check',
+      phase: 'mobilise',
+      name: 'ニー・トゥ・ウォール（足首チェック）＋カーフレイズ',
+      prescription: '左右各5回＋カーフレイズ10回（約90秒）',
+      durationSec: 90,
+      intensity: 'low',
+      isPlyometric: false,
+      points: [
+        '壁に向かい、つま先を壁から約10cm離して置く。踵を浮かせず膝が壁に届けば足首の可動域は足りている',
+        '届かない・左右差が大きい場合は無理に押さず、その日の記録として残す',
+        '続けてカーフレイズ10回。ゆっくり上げて、ゆっくり下ろす'
+      ]
+    },
+    lunge_reach_hip: {
+      id: 'mob_lunge_reach_hip',
+      phase: 'mobilise',
+      name: 'ランジ＆リーチ（股関節伸展）',
+      prescription: '左右各5回（約90秒）',
+      durationSec: 90,
+      intensity: 'low',
+      isPlyometric: false,
+      points: [
+        '一歩前に踏み出し、両手を頭上へ伸ばして前脚と反対側へ軽く体を倒す',
+        '後ろ脚側の股関節の前（腸腰筋）が伸びる感覚を確認する。着地後に脚が後ろへ流れる範囲づくり',
+        '腰を反らせすぎず、呼吸を止めない範囲で'
       ]
     },
     thoracic_arm_circle: {
@@ -462,6 +518,48 @@
         '目指すのはWhip Down：足が下＋後ろへ振り下ろされ、股関節の真下近くに着地する',
         '避けるのはWhip Up：つま先が跳ね上がり、踵が体の前方に届く着地（ブレーキになる）',
         '膝を「高く」ではなく「前に」運ぶ。足を前に投げ出さない'
+      ]
+    },
+    whip_snap: {
+      id: 'pot_whip_snap',
+      phase: 'potentiate',
+      name: 'その場スナップ（Whip学習）',
+      prescription: '左右交互 ×10回 ×2セット（約3分）',
+      durationSec: 180,
+      intensity: 'low',
+      isPlyometric: false,
+      points: [
+        '膝を前に出したら太ももを「止める」。膝から下が勝手に折れて、足が体の真下に落ちる感覚を確認する',
+        '足を自分で前に振り出したら失敗。振るのではなく、落ちるのを待つ',
+        'キューは「膝前・足下・軽く」だけ。他の指示は足さない'
+      ]
+    },
+    whip_line_snap: {
+      id: 'pot_whip_line_snap',
+      phase: 'potentiate',
+      name: 'ライン・スナップ（マーカー使用）',
+      prescription: '左右各6回 ×2セット（約3分）',
+      durationSec: 180,
+      intensity: 'moderate',
+      isPlyometric: false,
+      points: [
+        'フラットマーカーを横一列に置いたラインの手前に立ち、片脚でラインを越えて、すぐ真下に足を下ろす',
+        'ラインが「越えたらすぐ下ろす」を強制する（ミニハードルの代わり）',
+        'ラインの先へ足を届かせに行かない。下ろす位置は股関節の真下'
+      ]
+    },
+    whip_transition_run: {
+      id: 'pot_whip_transition_run',
+      phase: 'potentiate',
+      name: 'つなぎ走 20m（歩行→ジョグ→軽い走り）',
+      prescription: '20m × 4本（約4分）',
+      durationSec: 240,
+      intensity: 'moderate',
+      isPlyometric: false,
+      points: [
+        '1本の中で歩行→ジョグ→軽い走りへ切り替える',
+        '10mマーカーから先だけキューを入れる。前半は何も考えない',
+        '速くなるほど足が前に出やすい。切り替えの瞬間こそ真下を意識する'
       ]
     },
     rhythm_cadence_jog: {

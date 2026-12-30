@@ -117,7 +117,7 @@
       menstrualStatus: MENSTRUAL_LABELS[rawInput.menstrualStatus] ? rawInput.menstrualStatus : 'normal',
       anemiaSign: ANEMIA_LABELS[rawInput.anemiaSign] ? rawInput.anemiaSign : 'none',
       purpose: PURPOSE_LABELS[rawInput.purpose] ? rawInput.purpose : 'jog',
-      availableMinutes: [10, 15, 20].includes(Number(rawInput.availableMinutes))
+      availableMinutes: [10, 15, 20, 30].includes(Number(rawInput.availableMinutes))
         ? Number(rawInput.availableMinutes)
         : 15
     };
@@ -250,6 +250,14 @@
       );
     }
 
+    if (input.availableMinutes === 30 && !isRaceDay) {
+      reasons.push(
+        isLightMode
+          ? '「30分 Whip（ハードルなし）」プリセットです。今日の体調に合わせて学習パートを短縮し、跳躍系を外した軽め構成にしています。'
+          : '「30分 Whip（ハードルなし）」プリセット：Raise→土台づくり→Whip学習（スナップ／ライン／つなぎ走）→バネと流しの順に、ミニハードルなしで着地を真下に戻す30分構成です。'
+      );
+    }
+
     if (!isRaceDay) {
       reasons.push(`使える時間（${input.availableMinutes}分）に合わせて種目数と時間配分を調整しています。`);
     }
@@ -300,6 +308,49 @@
       });
     }
 
+    // -------------------------------------------------
+    // 1.5 「30分 Whip（ハードルなし）」プリセット（レース日以外）
+    // -------------------------------------------------
+    let usedPreset = false;
+    if (input.availableMinutes === 30 && !isRaceDay) {
+      usedPreset = true;
+      if (isLightMode || isLightPurpose || hasAnemiaSign || isHeavyPeriod) {
+        // 軽め版：Raise 5分＋土台 7分＋学習 7分＋仕上げ 3分（計22分）
+        items.push(cloneExercise(Exercises.RAISE_EXERCISES.walk_breath, { durationSec: 180, prescription: '3分' }));
+        items.push(cloneExercise(Exercises.RAISE_EXERCISES.march_arm_swing, { durationSec: 120, prescription: '2分' }));
+        items.push(cloneExercise(Exercises.ACTIVATE_EXERCISES.single_leg_hip_lift));
+        items.push(cloneExercise(Exercises.ACTIVATE_EXERCISES.calf_raise_control));
+        items.push(cloneExercise(Exercises.MOBILISE_EXERCISES.knee_to_wall_check));
+        items.push(cloneExercise(Exercises.MOBILISE_EXERCISES.leg_swing_front));
+        items.push(cloneExercise(Exercises.MOBILISE_EXERCISES.lunge_reach_hip));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.whip_snap));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.whip_transition_run));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.gentle_march_transition, { durationSec: 120, prescription: '2分' }));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.rhythm_cadence_jog, { durationSec: 60, prescription: 'ジョグ30秒×1＋確認（約1分）', name: '仕上げジョグ 30秒（キューなし確認）' }));
+      } else {
+        // 標準版：Raise 5分＋土台 7分＋学習 10分＋仕上げ 8分（計30分）
+        items.push(cloneExercise(Exercises.RAISE_EXERCISES.easy_jog, { durationSec: 180, prescription: '3分' }));
+        items.push(cloneExercise(Exercises.RAISE_EXERCISES.marker_walk_whip));
+        items.push(cloneExercise(Exercises.ACTIVATE_EXERCISES.single_leg_hip_lift));
+        items.push(cloneExercise(Exercises.ACTIVATE_EXERCISES.calf_raise_control));
+        items.push(cloneExercise(Exercises.MOBILISE_EXERCISES.knee_to_wall_check));
+        items.push(cloneExercise(Exercises.MOBILISE_EXERCISES.leg_swing_front));
+        items.push(cloneExercise(Exercises.MOBILISE_EXERCISES.lunge_reach_hip));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.whip_snap));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.whip_line_snap));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.whip_transition_run));
+        if (excludePlyo) {
+          items.push(cloneExercise(Exercises.ACTIVATE_EXERCISES.single_leg_balance, { durationSec: 90, prescription: '左右各45秒（約90秒）' }));
+        } else {
+          items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.ankle_hop_plyo, { durationSec: 90, prescription: '10回 × 2セット（約90秒）' }));
+        }
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.whip_down_strides));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.strides_point, { durationSec: 240, prescription: '60m × 3本（約4分）' }));
+        items.push(cloneExercise(Exercises.POTENTIATE_EXERCISES.rhythm_cadence_jog, { durationSec: 60, prescription: 'ジョグ30秒×1＋確認（約1分）', name: '仕上げジョグ 30秒（キューなし確認）' }));
+      }
+    }
+
+    if (!usedPreset) {
     // -------------------------------------------------
     // 2. Raise（体温を上げる）
     // -------------------------------------------------
@@ -495,6 +546,8 @@
       items.push(cloneExercise(ex));
     });
 
+    }
+
     // 合計時間計算
     const totalDurationSec = items.reduce((sum, item) => sum + item.durationSec, 0);
     const raiseDurationSec = items
@@ -544,7 +597,7 @@
     if (availableMinutes === 10) {
       return isLightMode ? 120 : 150;
     }
-    if (availableMinutes === 20) {
+    if (availableMinutes === 20 || availableMinutes === 30) {
       return isLightMode ? 240 : 330;
     }
     return isLightMode ? 180 : 240; // 15分標準
