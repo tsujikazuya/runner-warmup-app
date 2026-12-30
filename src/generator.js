@@ -244,6 +244,12 @@
       reasons.push(`${hrText}、立ち上がりを穏やかにし、仕上げの強度を控えめにしました。`);
     }
 
+    if (!isRaceDay && !lowerFinalIntensity && (input.purpose === 'point' || input.availableMinutes >= 15)) {
+      reasons.push(
+        '仕上げに「Whip Down 流し 20m」を入れています。膝を前へ、足を下へ、軽く――着地を体の真下に戻すキューを流しの中で確認します。'
+      );
+    }
+
     if (!isRaceDay) {
       reasons.push(`使える時間（${input.availableMinutes}分）に合わせて種目数と時間配分を調整しています。`);
     }
@@ -463,19 +469,22 @@
       // 疲労7以上・痛み5以上・睡眠悪い・軽め・貧血サイン等 -> 跳躍系なし＆低強度で仕上げ
       potentiatePool.push(Exercises.POTENTIATE_EXERCISES.gentle_march_transition);
     } else if (input.purpose === 'point') {
-      if (!excludePlyo) {
+      if (!excludePlyo && input.availableMinutes >= 20) {
         potentiatePool.push(Exercises.POTENTIATE_EXERCISES.a_skip_plyo);
-        if (input.availableMinutes >= 20) {
-          potentiatePool.push(Exercises.POTENTIATE_EXERCISES.ankle_hop_plyo);
-        }
+        potentiatePool.push(Exercises.POTENTIATE_EXERCISES.ankle_hop_plyo);
       }
+      potentiatePool.push(Exercises.POTENTIATE_EXERCISES.whip_down_strides);
       potentiatePool.push(Exercises.POTENTIATE_EXERCISES.strides_point);
     } else {
       // ジョグ（通常コンディション）
       if (!excludePlyo && input.availableMinutes >= 20) {
         potentiatePool.push(Exercises.POTENTIATE_EXERCISES.a_skip_plyo);
       }
-      potentiatePool.push(Exercises.POTENTIATE_EXERCISES.rhythm_cadence_jog);
+      if (input.availableMinutes >= 15) {
+        potentiatePool.push(Exercises.POTENTIATE_EXERCISES.whip_down_strides);
+      } else {
+        potentiatePool.push(Exercises.POTENTIATE_EXERCISES.rhythm_cadence_jog);
+      }
     }
 
     // 安全ガード：excludePlyo が true の場合、跳躍系が1つも入らないことを保証
